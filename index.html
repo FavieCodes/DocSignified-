@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocSign — Free Document Signer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #e8e8e5;
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b7280;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1c1c1e;
+      --bg-secondary: #2c2c2e;
+      --bg-tertiary: #3a3a3c;
+      --text-primary: #f5f5f5;
+      --text-secondary: #9ca3af;
+      --border: rgba(255,255,255,0.12);
+      --border-md: rgba(255,255,255,0.22);
+    }
+  }
+  body { font-family: var(--font); background: var(--bg-tertiary); color: var(--text-primary); min-height: 100vh; }
+  #app { display: flex; flex-direction: column; min-height: 100vh; max-width: 1100px; margin: 0 auto; background: var(--bg-primary); box-shadow: 0 0 0 0.5px var(--border); }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 0.5px solid var(--border); background: var(--bg-primary); }
+  .topbar h1 { font-size: 16px; font-weight: 500; flex: 1; }
+  .tab-bar { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg-secondary); }
+  .tab { padding: 10px 24px; font-size: 14px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font); }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 500; }
+  .panel { display: none; flex: 1; }
+  .panel.active { display: flex; flex-direction: column; }
+  #editor-panel { flex-direction: row; }
+  .sidebar { width: 200px; min-width: 200px; border-right: 0.5px solid var(--border); padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-secondary); min-height: calc(100vh - 100px); }
+  .sidebar label { font-size: 11px; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 6px; }
+  .tool-btn { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-md); border: 0.5px solid var(--border); background: var(--bg-primary); cursor: pointer; font-size: 13px; color: var(--text-primary); width: 100%; font-family: var(--font); }
+  .tool-btn:hover { background: var(--bg-tertiary); }
+  .tool-btn.active { border-color: var(--text-primary); font-weight: 500; }
+  .tool-btn i { font-size: 16px; }
+  .color-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .color-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .color-dot.selected { border-color: var(--text-primary); }
+  .font-select { width: 100%; font-size: 13px; padding: 6px 8px; border-radius: var(--radius-md); border: 0.5px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-family: var(--font); }
+  .canvas-area { flex: 1; overflow: auto; background: #d1d5db; display: flex; align-items: flex-start; justify-content: center; padding: 24px; min-height: 500px; }
+  #doc-canvas { background: white; box-shadow: 0 2px 16px rgba(0,0,0,0.2); cursor: crosshair; display: block; max-width: 100%; }
+  .upload-zone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 60px 40px; min-height: 500px; }
+  .upload-box { border: 2px dashed var(--border-md); border-radius: var(--radius-lg); padding: 52px 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; cursor: pointer; max-width: 440px; width: 100%; text-align: center; background: var(--bg-secondary); transition: border-color 0.2s; }
+  .upload-box:hover, .upload-box.drag-over { border-color: var(--text-primary); background: var(--bg-tertiary); }
+  .upload-box i { font-size: 44px; color: var(--text-secondary); }
+  .upload-box p { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+  .upload-box strong { font-size: 16px; }
+  #file-input { display: none; }
+  .action-btn { padding: 8px 16px; border-radius: var(--radius-md); border: 0.5px solid var(--border-md); background: var(--bg-primary); cursor: pointer; font-size: 13px; color: var(--text-primary); display: inline-flex; align-items: center; gap: 6px; font-family: var(--font); }
+  .action-btn:hover { background: var(--bg-secondary); }
+  .action-btn.primary { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+  .action-btn.primary:hover { opacity: 0.85; }
+  .action-btn.danger { color: #b91c1c; }
+  .sig-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 999; }
+  .sig-box { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 24px; width: 440px; max-width: 95vw; border: 0.5px solid var(--border); }
+  .sig-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  #sig-canvas { border: 0.5px solid var(--border-md); border-radius: var(--radius-md); cursor: crosshair; background: white; display: block; width: 100%; height: 150px; }
+  .sig-hint { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .sig-actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+  .docs-panel { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .docs-panel h2 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .doc-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); }
+  .doc-icon { width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .doc-icon i { font-size: 20px; color: var(--text-secondary); }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-info strong { font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-info span { font-size: 12px; color: var(--text-secondary); }
+  .doc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .empty-state { text-align: center; color: var(--text-secondary); padding: 80px 20px; font-size: 14px; line-height: 2; }
+  .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; }
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--text-primary); color: var(--bg-primary); padding: 10px 18px; border-radius: var(--radius-md); font-size: 13px; display: none; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .note-box { max-width: 440px; background: var(--bg-secondary); border-left: 3px solid var(--border-md); border-radius: 0 var(--radius-md) var(--radius-md) 0; padding: 12px 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  .note-box strong { color: var(--text-primary); }
+  @media (max-width: 600px) {
+    .sidebar { width: 160px; min-width: 160px; }
+    .canvas-area { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="topbar">
+    <i class="ti ti-file-pencil" style="font-size:22px" aria-hidden="true"></i>
+    <h1>DocSign — Free Document Signer</h1>
+    <button class="action-btn" id="new-doc-btn"><i class="ti ti-plus" aria-hidden="true"></i> New document</button>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" data-tab="editor">Editor</button>
+    <button class="tab" data-tab="docs">My Documents</button>
+  </div>
+
+  <!-- EDITOR TAB -->
+  <div class="panel active" id="editor-panel">
+
+    <!-- Upload screen -->
+    <div id="upload-view" class="upload-zone">
+      <div class="upload-box" id="drop-zone">
+        <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+        <strong>Upload your document</strong>
+        <p>Drag &amp; drop or click to browse<br>
+          <span style="font-size:12px">Supported: PDF, PNG, JPG, JPEG</span>
+        </p>
+        <button class="action-btn primary" onclick="document.getElementById('file-input').click()">
+          <i class="ti ti-folder-open" aria-hidden="true"></i> Choose file
+        </button>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg">
+      <div class="note-box">
+        <strong>Using a DOCX/Word file?</strong><br>
+        Open it in Word or Google Docs → File → Save/Export as PDF — then upload the PDF here for perfect rendering.
+      </div>
+    </div>
+
+    <!-- Editor screen -->
+    <div id="editor-view" style="display:none; flex:1; flex-direction:row;">
+      <div class="sidebar">
+        <label>Tools</label>
+        <button class="tool-btn active" data-tool="text">
+          <i class="ti ti-text-size" aria-hidden="true"></i> Add text
+        </button>
+        <button class="tool-btn" data-tool="signature">
+          <i class="ti ti-writing" aria-hidden="true"></i> Signature
+        </button>
+        <button class="tool-btn" data-tool="date">
+          <i class="ti ti-calendar" aria-hidden="true"></i> Date stamp
+        </button>
+        <button class="tool-btn" data-tool="draw">
+          <i class="ti ti-pencil" aria-hidden="true"></i> Free draw
+        </button>
+        <button class="tool-btn" data-tool="erase">
+          <i class="ti ti-eraser" aria-hidden="true"></i> Eraser
+        </button>
+
+        <label style="margin-top:10px">Ink color</label>
+        <div class="color-row" id="color-row">
+          <div class="color-dot selected" data-color="#1a1a1a" style="background:#1a1a1a" title="Black"></div>
+          <div class="color-dot" data-color="#1d4ed8" style="background:#1d4ed8" title="Blue"></div>
+          <div class="color-dot" data-color="#b91c1c" style="background:#b91c1c" title="Red"></div>
+          <div class="color-dot" data-color="#166534" style="background:#166534" title="Green"></div>
+        </div>
+
+        <label style="margin-top:10px">Font size</label>
+        <select class="font-select" id="font-size">
+          <option value="12">12px</option>
+          <option value="14" selected>14px</option>
+          <option value="16">16px</option>
+          <option value="18">18px</option>
+          <option value="20">20px</option>
+          <option value="24">24px</option>
+          <option value="28">28px</option>
+        </select>
+
+        <div style="flex:1; min-height:16px"></div>
+
+        <button class="tool-btn" id="undo-btn">
+          <i class="ti ti-arrow-back-up" aria-hidden="true"></i> Undo
+        </button>
+        <button class="action-btn primary" id="download-btn" style="width:100%; justify-content:center; margin-top:6px">
+          <i class="ti ti-download" aria-hidden="true"></i> Save &amp; Download
+        </button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; flex:1; overflow:hidden">
+        <div class="canvas-area" id="canvas-area">
+          <canvas id="doc-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCS TAB -->
+  <div class="panel" id="docs-panel">
+    <div class="docs-panel" id="docs-list">
+      <h2>My Documents</h2>
+      <div class="empty-state" id="docs-empty">
+        <i class="ti ti-files" aria-hidden="true"></i>
+        No documents yet.<br>Upload one in the Editor tab.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Signature modal -->
+<div class="sig-modal" id="sig-modal" style="display:none" role="dialog" aria-modal="true" aria-label="Draw signature">
+  <div class="sig-box">
+    <h3><i class="ti ti-writing" aria-hidden="true"></i> Draw your signature</h3>
+    <canvas id="sig-canvas" width="390" height="150"></canvas>
+    <p class="sig-hint">Draw your signature above using your mouse or finger</p>
+    <div class="sig-actions">
+      <button class="action-btn" id="sig-clear"><i class="ti ti-trash" aria-hidden="true"></i> Clear</button>
+      <button class="action-btn" id="sig-cancel">Cancel</button>
+      <button class="action-btn primary" id="sig-done"><i class="ti ti-check" aria-hidden="true"></i> Use signature</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── Storage ──────────────────────────────────────────────────────────────
+  const STORAGE_KEY = 'docsign_v1_docs';
+  let docs = [];
+  try { docs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { docs = []; }
+
+  function saveDocsToStorage() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(docs)); } catch(e) {
+      showToast('Storage full — consider clearing old documents');
+    }
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let currentTool = 'text';
+  let currentColor = '#1a1a1a';
+  let fontSize = 14;
+  let layers = [];
+  let baseImageData = null;
+  let isDrawing = false;
+  let drawPath = [];
+  let sigData = null;
+  let pendingSignaturePlacement = false;
+  let docCanvas, ctx, docW, docH;
+  let currentDocId = null;
+  let currentFilename = '';
+  let originalFileType = 'image/png'; // tracks original uploaded file MIME type
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+  }
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === name + '-panel'));
+    if (name === 'docs') renderDocsList();
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  // ── New doc ───────────────────────────────────────────────────────────────
+  document.getElementById('new-doc-btn').addEventListener('click', () => {
+    document.getElementById('editor-view').style.display = 'none';
+    document.getElementById('upload-view').style.display = 'flex';
+    layers = []; baseImageData = null; sigData = null;
+    currentDocId = null; currentFilename = '';
+    originalFileType = 'image/png';
+    pendingSignaturePlacement = false;
+    switchTab('editor');
+  });
+
+  // ── Tool selection ────────────────────────────────────────────────────────
+  function setTool(name) {
+    currentTool = name;
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(b =>
+      b.classList.toggle('active', b.dataset.tool === name));
+    if (docCanvas) {
+      docCanvas.style.cursor = name === 'erase' ? 'cell' : name === 'draw' ? 'crosshair' : 'default';
+    }
+    if (name === 'signature') {
+      document.getElementById('sig-modal').style.display = 'flex';
+    }
+  }
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(b =>
+    b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+  // ── Color ─────────────────────────────────────────────────────────────────
+  document.querySelectorAll('.color-dot').forEach(d => {
+    d.addEventListener('click', () => {
+      document.querySelectorAll('.color-dot').forEach(x => x.classList.remove('selected'));
+      d.classList.add('selected');
+      currentColor = d.dataset.color;
+    });
+  });
+
+  // ── Font size ─────────────────────────────────────────────────────────────
+  document.getElementById('font-size').addEventListener('change', function () {
+    fontSize = parseInt(this.value);
+  });
+
+  // ── Undo ──────────────────────────────────────────────────────────────────
+  document.getElementById('undo-btn').addEventListener('click', () => {
+    if (layers.length > 0) { layers.pop(); redrawCanvas(); }
+    else showToast('Nothing to undo');
+  });
+
+  // ── Canvas setup ──────────────────────────────────────────────────────────
+  function setupCanvas() {
+    docCanvas = document.getElementById('doc-canvas');
+    docCanvas.width = docW;
+    docCanvas.height = docH;
+    ctx = docCanvas.getContext('2d');
+    docCanvas.style.cursor = 'default';
+    attachCanvasEvents();
+  }
+
+  // ── Redraw ────────────────────────────────────────────────────────────────
+  function redrawCanvas() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, docW, docH);
+    if (baseImageData) ctx.putImageData(baseImageData, 0, 0);
+    layers.forEach(l => drawLayer(l));
+  }
+
+  function drawLayer(l) {
+    if (l.type === 'text') {
+      ctx.font = `${l.size}px -apple-system, sans-serif`;
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.text, l.x, l.y);
+    } else if (l.type === 'signature') {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, l.x, l.y, l.w, l.h);
+      img.src = l.src;
+    } else if (l.type === 'draw') {
+      ctx.save();
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = l.eraser ? 24 : 2;
+      ctx.globalCompositeOperation = l.eraser ? 'destination-out' : 'source-over';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      l.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ── Canvas events ─────────────────────────────────────────────────────────
+  function attachCanvasEvents() {
+    docCanvas.addEventListener('mousedown', onDown);
+    docCanvas.addEventListener('mousemove', onMove);
+    docCanvas.addEventListener('mouseup', onUp);
+    docCanvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    docCanvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    docCanvas.addEventListener('touchend', onTouchEnd, { passive: false });
+  }
+
+  function getPos(e) {
+    const r = docCanvas.getBoundingClientRect();
+    const scaleX = docCanvas.width / r.width;
+    const scaleY = docCanvas.height / r.height;
+    return { x: (e.clientX - r.left) * scaleX, y: (e.clientY - r.top) * scaleY };
+  }
+
+  function onDown(e) {
+    const pos = getPos(e);
+    if (currentTool === 'text') {
+      const txt = prompt('Enter text:');
+      if (txt && txt.trim()) {
+        layers.push({ type: 'text', text: txt, x: pos.x, y: pos.y, size: fontSize, color: currentColor });
+        redrawCanvas();
+      }
+    } else if (currentTool === 'date') {
+      const d = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+      layers.push({ type: 'text', text: d, x: pos.x, y: pos.y, size: fontSize, color: currentColor });
+      redrawCanvas();
+    } else if (currentTool === 'signature' && pendingSignaturePlacement && sigData) {
+      layers.push({ type: 'signature', src: sigData, x: pos.x - 90, y: pos.y - 35, w: 180, h: 70 });
+      pendingSignaturePlacement = false;
+      docCanvas.style.cursor = 'default';
+      redrawCanvas();
+    } else if (currentTool === 'draw' || currentTool === 'erase') {
+      isDrawing = true;
+      drawPath = [pos];
+    }
+  }
+
+  function onMove(e) {
+    if (!isDrawing) return;
+    const pos = getPos(e);
+    drawPath.push(pos);
+    redrawCanvas();
+    ctx.save();
+    ctx.strokeStyle = currentTool === 'erase' ? 'rgba(0,0,0,1)' : currentColor;
+    ctx.lineWidth = currentTool === 'erase' ? 24 : 2;
+    ctx.globalCompositeOperation = currentTool === 'erase' ? 'destination-out' : 'source-over';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    drawPath.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function onUp() {
+    if (!isDrawing) return;
+    isDrawing = false;
+    if (drawPath.length > 1) {
+      layers.push({ type: 'draw', points: drawPath.slice(), color: currentColor, eraser: currentTool === 'erase' });
+      redrawCanvas();
+    }
+    drawPath = [];
+  }
+
+  function onTouchStart(e) { e.preventDefault(); const t = e.touches[0]; onDown({ clientX: t.clientX, clientY: t.clientY }); }
+  function onTouchMove(e) { e.preventDefault(); const t = e.touches[0]; onMove({ clientX: t.clientX, clientY: t.clientY }); }
+  function onTouchEnd(e) { e.preventDefault(); onUp(); }
+
+  // ── Load PDF ──────────────────────────────────────────────────────────────
+  async function loadPDF(file) {
+    showToast('Loading PDF...');
+    originalFileType = 'application/pdf';
+    const ab = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const page = await pdf.getPage(1);
+    const vp = page.getViewport({ scale: 1.6 });
+    docW = Math.round(vp.width);
+    docH = Math.round(vp.height);
+    setupCanvas();
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    baseImageData = ctx.getImageData(0, 0, docW, docH);
+    layers = [];
+    showToast('PDF loaded — choose a tool to start editing');
+  }
+
+  // ── Load image ────────────────────────────────────────────────────────────
+  function loadImage(file) {
+    originalFileType = file.type || 'image/png';
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 900;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      docW = Math.round(img.width * scale);
+      docH = Math.round(img.height * scale);
+      setupCanvas();
+      ctx.drawImage(img, 0, 0, docW, docH);
+      baseImageData = ctx.getImageData(0, 0, docW, docH);
+      layers = [];
+      URL.revokeObjectURL(url);
+      showToast('Image loaded — choose a tool to start editing');
+    };
+    img.src = url;
+  }
+
+  // ── File input ────────────────────────────────────────────────────────────
+  document.getElementById('file-input').addEventListener('change', async function () {
+    const file = this.files[0];
+    if (!file) return;
+    currentFilename = file.name;
+    currentDocId = Date.now().toString();
+    showEditorView();
+    if (file.type === 'application/pdf') await loadPDF(file);
+    else loadImage(file);
+    this.value = '';
+  });
+
+  // ── Drag & drop ───────────────────────────────────────────────────────────
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', async e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    currentFilename = file.name; currentDocId = Date.now().toString();
+    showEditorView();
+    if (file.type === 'application/pdf') await loadPDF(file);
+    else loadImage(file);
+  });
+
+  function showEditorView() {
+    document.getElementById('upload-view').style.display = 'none';
+    document.getElementById('editor-view').style.display = 'flex';
+  }
+
+  // ── Signature pad ─────────────────────────────────────────────────────────
+  const sigCanvas = document.getElementById('sig-canvas');
+  const sigCtx = sigCanvas.getContext('2d');
+  let sigDrawing = false, sigPts = [];
+
+  function sigPos(e) {
+    const r = sigCanvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  sigCanvas.addEventListener('mousedown', e => { sigDrawing = true; sigPts = [sigPos(e)]; });
+  sigCanvas.addEventListener('mousemove', e => {
+    if (!sigDrawing) return;
+    sigPts.push(sigPos(e));
+    sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+    sigCtx.strokeStyle = '#1a1a1a'; sigCtx.lineWidth = 2.5;
+    sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round';
+    sigCtx.beginPath();
+    sigPts.forEach((p, i) => i === 0 ? sigCtx.moveTo(p[0], p[1]) : sigCtx.lineTo(p[0], p[1]));
+    sigCtx.stroke();
+  });
+  sigCanvas.addEventListener('mouseup', () => { sigDrawing = false; });
+
+  sigCanvas.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; sigCanvas.dispatchEvent(new MouseEvent('mousedown', { clientX: t.clientX, clientY: t.clientY })); });
+  sigCanvas.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; sigCanvas.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY })); });
+  sigCanvas.addEventListener('touchend', e => { e.preventDefault(); sigCanvas.dispatchEvent(new MouseEvent('mouseup', {})); });
+
+  document.getElementById('sig-clear').addEventListener('click', () => {
+    sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+    sigPts = [];
+  });
+  document.getElementById('sig-cancel').addEventListener('click', () => {
+    document.getElementById('sig-modal').style.display = 'none';
+    setTool('text');
+  });
+  document.getElementById('sig-done').addEventListener('click', () => {
+    if (sigPts.length < 2) { showToast('Please draw your signature first'); return; }
+    sigData = sigCanvas.toDataURL();
+    document.getElementById('sig-modal').style.display = 'none';
+    pendingSignaturePlacement = true;
+    docCanvas.style.cursor = 'copy';
+    showToast('Now click on the document where you want to place your signature');
+  });
+
+  // ── Download — preserves original file type ───────────────────────────────
+  document.getElementById('download-btn').addEventListener('click', () => {
+    if (!docCanvas) { showToast('No document loaded'); return; }
+
+    const baseName = currentFilename.replace(/\.[^.]+$/, '') || 'signed-document';
+    let downloadName, dataURL;
+
+    if (originalFileType === 'application/pdf') {
+      // Wrap canvas into a real PDF using jsPDF
+      const { jsPDF } = window.jspdf;
+      const imgData = docCanvas.toDataURL('image/jpeg', 0.95);
+      const pxToMm = px => px * 25.4 / 96;
+      const wMm = pxToMm(docW);
+      const hMm = pxToMm(docH);
+      const orientation = wMm > hMm ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'mm', format: [wMm, hMm] });
+      pdf.addImage(imgData, 'JPEG', 0, 0, wMm, hMm);
+      downloadName = baseName + '_signed.pdf';
+      pdf.save(downloadName);
+      // Store a PNG preview in the docs list (PDFs can't be stored as data URLs easily)
+      dataURL = docCanvas.toDataURL('image/png');
+    } else {
+      const isJpeg = originalFileType === 'image/jpeg';
+      const mimeType = isJpeg ? 'image/jpeg' : 'image/png';
+      const ext = isJpeg ? '.jpg' : '.png';
+      downloadName = baseName + '_signed' + ext;
+      dataURL = docCanvas.toDataURL(mimeType, isJpeg ? 0.95 : undefined);
+      const a = document.createElement('a');
+      a.href = dataURL; a.download = downloadName; a.click();
+    }
+
+    // Save to docs list
+    const entry = {
+      id: currentDocId || Date.now().toString(),
+      name: downloadName,
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      data: dataURL,
+      fileType: originalFileType
+    };
+    const idx = docs.findIndex(d => d.id === entry.id);
+    if (idx >= 0) docs[idx] = entry; else docs.unshift(entry);
+    currentDocId = entry.id;
+    saveDocsToStorage();
+    showToast('Saved & downloaded!');
+  });
+
+  // ── Docs list ─────────────────────────────────────────────────────────────
+  function renderDocsList() {
+    const list = document.getElementById('docs-list');
+    list.querySelectorAll('.doc-item').forEach(el => el.remove());
+    const empty = document.getElementById('docs-empty');
+    if (docs.length === 0) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    docs.forEach((d, i) => {
+      const el = document.createElement('div');
+      el.className = 'doc-item';
+      el.innerHTML = `
+        <div class="doc-icon"><i class="ti ti-file-description" aria-hidden="true"></i></div>
+        <div class="doc-info"><strong>${escHtml(d.name)}</strong><span>${escHtml(d.date)}</span></div>
+        <div class="doc-actions">
+          <button class="action-btn" data-open="${i}"><i class="ti ti-edit" aria-hidden="true"></i> Open</button>
+          <button class="action-btn" data-dl="${i}" title="Download"><i class="ti ti-download" aria-hidden="true"></i></button>
+          <button class="action-btn danger" data-del="${i}" title="Delete"><i class="ti ti-trash" aria-hidden="true"></i></button>
+        </div>`;
+      list.appendChild(el);
+    });
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  document.getElementById('docs-list').addEventListener('click', e => {
+    const openBtn = e.target.closest('[data-open]');
+    const dlBtn   = e.target.closest('[data-dl]');
+    const delBtn  = e.target.closest('[data-del]');
+
+    if (openBtn) {
+      const d = docs[+openBtn.dataset.open];
+      currentFilename = d.name;
+      currentDocId = d.id;
+      originalFileType = d.fileType || 'image/png';
+      switchTab('editor');
+      showEditorView();
+      const img = new Image();
+      img.onload = () => {
+        docW = img.width; docH = img.height;
+        setupCanvas();
+        ctx.drawImage(img, 0, 0);
+        baseImageData = ctx.getImageData(0, 0, docW, docH);
+        layers = [];
+        showToast('Document opened for editing');
+      };
+      img.src = d.data;
+    }
+
+    if (dlBtn) {
+      const d = docs[+dlBtn.dataset.dl];
+      const a = document.createElement('a'); a.href = d.data; a.download = d.name; a.click();
+    }
+
+    if (delBtn) {
+      if (confirm('Delete this document?')) {
+        docs.splice(+delBtn.dataset.del, 1);
+        saveDocsToStorage();
+        renderDocsList();
+      }
+    }
+  });
+
+  renderDocsList();
+})();
+</script>
+</body>
+</html>
